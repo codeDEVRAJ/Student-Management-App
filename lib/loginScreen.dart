@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:student_management/SIgninScreen.dart';
+import 'package:student_management/home.dart';
 
 class Loginscreen extends StatefulWidget {
   const Loginscreen({super.key});
@@ -84,7 +85,9 @@ class _LoginscreenState extends State<Loginscreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Home()));
+                        },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue,
                           padding: const EdgeInsets.symmetric(vertical: 14),

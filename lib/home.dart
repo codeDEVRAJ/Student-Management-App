@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:student_management/Addstudent.dart';
+import 'package:student_management/viewStudent.dart';
 class Home extends StatefulWidget {
   const Home({super.key});
 
@@ -22,75 +24,96 @@ class _HomeState extends State<Home> {
 
 
       ),
-    body: Container(
-      height: MediaQuery.of(context).size.height,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-            colors: [
-              Colors.white ,
-              Colors.purpleAccent
-        ],
-        begin: Alignment.topLeft,
-          end: Alignment.bottomRight
-        ),
-      ),
-      child: Column(
-        children: [
-          SizedBox(height: 10,),
-          Container(
-            margin: EdgeInsets.symmetric(horizontal: 12 , vertical: 6),
-            child: Column(
-              children: [
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: "Search Student...",
-                    prefixIcon: const Icon(Icons.search, color: Colors.purple),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(30),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                SizedBox(height: 20,),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildStatCard("Students","120", Icons.group, Colors.blue),
-                    _buildStatCard("Present", "85", Icons.check_circle, Colors.green),
-                    _buildStatCard("Absent", "35", Icons.cancel, Colors.red),
-
-
-
-                  ],
-                ) ,
-                const SizedBox(height: 25),
-
-                /// 🔹 Dashboard Buttons (Grid)
-                GridView.count(
-                  shrinkWrap: true,
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    _buildDashBoardCard("Add Student", Icons.person_add, Colors.blue),
-                    _buildDashBoardCard("View Students", Icons.list, Colors.orange),
-                    _buildDashBoardCard("Reports", Icons.bar_chart, Colors.green),
-                    _buildDashBoardCard("Settings", Icons.settings, Colors.grey),
-                  ],
-                ),
-
-
-              ],
+    body: SafeArea(
+      child: SingleChildScrollView(
+        child: Container(
+          height: MediaQuery.of(context).size.height,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+                colors: [
+                  Colors.white ,
+                  Colors.purpleAccent
+            ],
+            begin: Alignment.topLeft,
+              end: Alignment.bottomRight
             ),
           ),
-
-
-
-        ],
+          child: Column(
+            children: [
+              SizedBox(height: 10,),
+              Container(
+                margin: EdgeInsets.symmetric(horizontal: 12 , vertical: 6),
+                child: Column(
+                  children: [
+                    TextField(
+                      decoration: InputDecoration(
+                        hintText: "Search Student...",
+                        prefixIcon: const Icon(Icons.search, color: Colors.purple),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(30),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 20,),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _buildStatCard("Students","120", Icons.group, Colors.blue),
+                        _buildStatCard("Present", "85", Icons.check_circle, Colors.green),
+                        _buildStatCard("Absent", "35", Icons.cancel, Colors.red),
+        
+        
+        
+                      ],
+                    ) ,
+                    const SizedBox(height: 25),
+        
+                    /// 🔹 Dashboard Buttons (Grid)
+                    GridView.count(
+                      shrinkWrap: true,
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: [
+                        InkWell(
+                          onTap: (){
+                            Navigator.push(context , MaterialPageRoute(builder: (context) => Addstudent()));
+        
+                          },
+                            child: _buildDashBoardCard("Add Student", Icons.person_add, Colors.blue )),
+                        InkWell(
+                          onTap: (){
+                              Navigator.push(context, MaterialPageRoute(builder: (context) => Viewstudent()));
+                          },
+                            child: _buildDashBoardCard("View Students", Icons.list, Colors.orange)),
+                        InkWell(
+                            onTap: (){
+        
+                            },
+                            child: _buildDashBoardCard("Reports", Icons.bar_chart, Colors.green)),
+                        InkWell(
+                            onTap: (){
+        
+                            },
+                            child: _buildDashBoardCard("Settings", Icons.settings, Colors.grey)),
+                      ],
+                    ),
+        
+        
+                  ],
+                ),
+              ),
+        
+        
+        
+            ],
+          ),
+        ),
       ),
     ),
 
@@ -100,7 +123,7 @@ class _HomeState extends State<Home> {
     //
     // App Title / Header
     //
-    // Example: Student Management System or Welcome Devraj 👋
+    // Example: Student Management System or Welcome Dev-raj 👋
     //
     //     Search Field (Optional but useful)
     //
@@ -154,7 +177,7 @@ class _HomeState extends State<Home> {
     );
   }
 
-  Widget _buildDashBoardCard(String title , IconData icon  , Color color){
+  Widget _buildDashBoardCard(String title , IconData icon  , Color color , ){
     return Card(
       elevation: 6 ,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

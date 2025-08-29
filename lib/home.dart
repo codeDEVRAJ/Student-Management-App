@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:student_management/Addstudent.dart';
+import 'package:student_management/ReportsPage.dart';
 import 'package:student_management/viewStudent.dart';
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -93,6 +94,7 @@ class _HomeState extends State<Home> {
                             child: _buildDashBoardCard("View Students", Icons.list, Colors.orange)),
                         InkWell(
                             onTap: (){
+                              Navigator.push(context, MaterialPageRoute(builder: (context)=> Reportspage()));
         
                             },
                             child: _buildDashBoardCard("Reports", Icons.bar_chart, Colors.green)),

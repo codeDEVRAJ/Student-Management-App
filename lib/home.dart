@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:student_management/Addstudent.dart';
+import 'package:student_management/PresentyCard.dart';
+import 'package:student_management/ProfilePage.dart';
 import 'package:student_management/ReportsPage.dart';
+import 'package:student_management/settingPage.dart';
 import 'package:student_management/viewStudent.dart';
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -10,6 +13,8 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  FocusNode searchFocus = FocusNode(); // define in your State class
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -17,9 +22,15 @@ class _HomeState extends State<Home> {
       appBar: AppBar(
         title: Text("Student Management System" , style: TextStyle(color: Colors.white , fontSize: 22 , ),),
         actions: [
-          Container(
-            padding: EdgeInsets.only(right: 12),
-              child: Icon(Icons.person , color: Colors.white , size: 22,))
+
+          InkWell(
+            onTap: (){
+              Navigator.push(context, MaterialPageRoute(builder: (context) =>Profilepage()));
+            },
+            child: Container(
+              padding: EdgeInsets.only(right: 12),
+                child: Icon(Icons.person , color: Colors.white , size: 22,)),
+          )
         ],
         backgroundColor: Colors.purpleAccent,
 
@@ -47,6 +58,7 @@ class _HomeState extends State<Home> {
                 child: Column(
                   children: [
                     TextField(
+                      focusNode: searchFocus,
                       decoration: InputDecoration(
                         hintText: "Search Student...",
                         prefixIcon: const Icon(Icons.search, color: Colors.purple),
@@ -63,7 +75,11 @@ class _HomeState extends State<Home> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildStatCard("Students","120", Icons.group, Colors.blue),
+                        InkWell(
+                            onTap: (){
+                              Navigator.push(context, MaterialPageRoute(builder: (context)=> Presentycard()));
+                            },
+                            child: _buildStatCard("Students","120", Icons.group, Colors.blue)),
                         _buildStatCard("Present", "85", Icons.check_circle, Colors.green),
                         _buildStatCard("Absent", "35", Icons.cancel, Colors.red),
         
@@ -100,6 +116,7 @@ class _HomeState extends State<Home> {
                             child: _buildDashBoardCard("Reports", Icons.bar_chart, Colors.green)),
                         InkWell(
                             onTap: (){
+                              Navigator.push(context, MaterialPageRoute(builder: (context) => Settingpage()));
         
                             },
                             child: _buildDashBoardCard("Settings", Icons.settings, Colors.grey)),

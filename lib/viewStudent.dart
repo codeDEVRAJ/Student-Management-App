@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:student_management/SingleStudentview.dart';
 
 class Viewstudent extends StatefulWidget {
   const Viewstudent({super.key});
@@ -24,7 +25,9 @@ class _ViewstudentState extends State<Viewstudent> {
               padding: EdgeInsets.symmetric(vertical: 8, horizontal: 10),
               itemBuilder: (context, index) {
                 return InkWell(
-                  onTap: () {},
+                  onTap: () {
+                    Navigator.push(context, MaterialPageRoute(builder: (context) => Singlestudentview()));
+                  },
                   child: Card(
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16)

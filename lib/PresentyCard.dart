@@ -21,6 +21,16 @@ class _PresentycardState extends State<Presentycard> {
               fontWeight: FontWeight.bold ,
               fontSize: 22 ),
         ) ,
+        actions: [
+          Container(
+            margin: EdgeInsets.only(right: 16),
+            child: InkWell(
+              onTap: (){
+
+              },
+                child: Icon(Icons.save_outlined , color: Colors.black , size: 28, ) ),
+          )
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

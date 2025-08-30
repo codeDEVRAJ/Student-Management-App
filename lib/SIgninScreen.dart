@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:student_management/loginScreen.dart';
-
+import 'Services/db.dart';
 class SigninScreen extends StatefulWidget {
   const SigninScreen({super.key});
 
@@ -86,10 +86,31 @@ class _SigninScreenState extends State<SigninScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
-                          // TODO: Handle signup logic
-                          print("Username: ${usernameController.text}");
-                          print("Password: ${passwordController.text}");
+                        onPressed: () async {
+                          String email =usernameController.text.trim();
+                          String Password = passwordController.text.trim();
+                          if(email.isEmpty || Password.isEmpty){
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Fill All The Fields")));
+                          }else{
+                            bool exists = await StudentData.instance.UserEx(email);
+                            if(exists){
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("User Already Exists ")));
+                              return;
+                            }
+                            try{
+                              await StudentData.instance.InsertTeacher(email , Password);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text("Registration successful! Please login."))
+                              );
+                              Navigator.push(context, MaterialPageRoute(builder: (context)=>Loginscreen()));
+                              
+                              
+                            }catch(e){
+                              debugPrint(e.toString());
+                            }
+                            
+                          }
+                          
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue,

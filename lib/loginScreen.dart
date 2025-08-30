@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:student_management/SIgninScreen.dart';
+import 'package:student_management/Services/db.dart';
 import 'package:student_management/home.dart';
 
 class Loginscreen extends StatefulWidget {
@@ -10,8 +11,8 @@ class Loginscreen extends StatefulWidget {
 }
 
 class _LoginscreenState extends State<Loginscreen> {
-  final _usernameController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final usernameController = TextEditingController();
+  final passwordController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +57,7 @@ class _LoginscreenState extends State<Loginscreen> {
 
                     // Username Field
                     TextField(
-                      controller: _usernameController,
+                      controller: usernameController,
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.person, color: Colors.blue),
                         border: OutlineInputBorder(
@@ -69,7 +70,7 @@ class _LoginscreenState extends State<Loginscreen> {
 
                     // Password Field
                     TextField(
-                      controller: _passwordController,
+                      controller: passwordController,
                       obscureText: true,
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.lock, color: Colors.blue),
@@ -85,8 +86,24 @@ class _LoginscreenState extends State<Loginscreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => Home()));
+                        onPressed: () async {
+                          String email = usernameController.text.trim();
+                          String password = passwordController.text.trim();
+                          if(email.isEmpty || password.isEmpty){
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Fill All The Fields")));
+
+                          }else{
+                            bool logged =await StudentData.instance.LoginUser(email, password);
+                            if(logged) {
+                              Navigator.pushReplacement(context,
+                                  MaterialPageRoute(
+                                      builder: (context) => Home()));
+                            }else{
+                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Entered Wrong Credentials")));
+                            }
+
+                          }
+
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue,

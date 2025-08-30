@@ -3,6 +3,7 @@ import 'package:student_management/Addstudent.dart';
 import 'package:student_management/PresentyCard.dart';
 import 'package:student_management/ProfilePage.dart';
 import 'package:student_management/ReportsPage.dart';
+import 'package:student_management/Services/db.dart';
 import 'package:student_management/settingPage.dart';
 import 'package:student_management/viewStudent.dart';
 class Home extends StatefulWidget {
@@ -13,7 +14,6 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  FocusNode searchFocus = FocusNode(); // define in your State class
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +58,7 @@ class _HomeState extends State<Home> {
                 child: Column(
                   children: [
                     TextField(
-                      focusNode: searchFocus,
+
                       decoration: InputDecoration(
                         hintText: "Search Student...",
                         prefixIcon: const Icon(Icons.search, color: Colors.purple),

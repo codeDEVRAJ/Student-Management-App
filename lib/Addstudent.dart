@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
+
+import 'package:student_management/Services/db.dart';
+
 class Addstudent extends StatefulWidget {
   const Addstudent({super.key});
 
@@ -9,51 +12,76 @@ class Addstudent extends StatefulWidget {
 }
 
 class _AddstudentState extends State<Addstudent> {
-  var name = new TextEditingController();
-  var classes = new TextEditingController();
-  var RollNo = new TextEditingController();
-  var Division = new TextEditingController();
-  var age = new TextEditingController();
-  var Address= new TextEditingController();
-  var parentsName = new TextEditingController();
+  final name = TextEditingController();
+  final classes = TextEditingController();
+  final RollNo = TextEditingController();
+  final Division = TextEditingController();
+  final age = TextEditingController();
+  final Address = TextEditingController();
+  final parentsName = TextEditingController();
+  final parentsPhoneNo = TextEditingController();
 
-  var parentsPhoneNo = new TextEditingController();
- File? studentImage;
- final ImagePicker picker =ImagePicker();
+  File? studentImage;
+  final ImagePicker picker = ImagePicker();
+  String? gender;
 
- Future<void> pickerImage() async{
-   final pickedFile = await picker.pickImage(source: ImageSource.camera);
-   if(pickedFile != null){
-     setState(() {
+  Future<void> pickerImage() async {
+    final pickedFile = await picker.pickImage(source: ImageSource.camera);
+    if (pickedFile != null) {
+      setState(() {
+        studentImage = File(pickedFile.path);
+      });
+    }
+  }
 
-       studentImage = File(pickedFile.path);
-     });
-   }
-
-
- }
-
-  void _saveStudent() {
+  Future<void> _saveStudent() async {
+    // Validate required fields
     if (name.text.isEmpty ||
-       classes.text.isEmpty ||
+        classes.text.isEmpty ||
         RollNo.text.isEmpty ||
         Division.text.isEmpty ||
         gender == null ||
         studentImage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Please fill all fields and select a photo")),
+        const SnackBar(content: Text("Please fill all required fields and select a photo")),
       );
       return;
     }
 
-    // 👉 Here you can save data + image path to DB
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Student ${name.text} saved successfully!")),
-    );
+    try {
+      // Prepare student data
+      Map<String, String> studentData = {
+        'name': name.text.trim(),
+        'class': classes.text.trim(),
+        'roll_no': RollNo.text.trim(),
+        'div': Division.text.trim(),
+        'age': age.text.trim(),
+        'address': Address.text.trim(),
+        'parentsName': parentsName.text.trim(),
+        'parentsPhone': parentsPhoneNo.text.trim(),
+        'gender': gender!,
+        'imagePath': studentImage!.path, // Use the actual file path
+      };
+
+      // Insert into database
+      await StudentData.instance.InsertStudent(studentData);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Student ${name.text} saved successfully!")),
+      );
+      Navigator.pop(context);
+
+      // Optionally clear form or navigate back
+      // Navigator.pop(context);
+
+    } catch (e) {
+      print("Error saving student: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error saving student: $e")),
+      );
+    }
   }
 
-
-  String? gender;
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -69,9 +97,10 @@ class _AddstudentState extends State<Addstudent> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+          
             children: [
               Center(
                 child: GestureDetector(
@@ -87,7 +116,8 @@ class _AddstudentState extends State<Addstudent> {
                   ),
                 ),
               ),
-
+              const SizedBox(height: 24),
+          
               // Name field
               const Text("Name",
                   style: TextStyle(
@@ -105,9 +135,9 @@ class _AddstudentState extends State<Addstudent> {
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-
+          
               const SizedBox(height: 16),
-
+          
               // Class field
               const Text("Class",
                   style: TextStyle(
@@ -118,7 +148,6 @@ class _AddstudentState extends State<Addstudent> {
               TextField(
                 controller: classes,
                 decoration: InputDecoration(
-
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
                   hintText: "Enter student class",
@@ -126,12 +155,11 @@ class _AddstudentState extends State<Addstudent> {
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-
+          
               const SizedBox(height: 16),
-
+          
               // Roll Number field
               const Text("Roll No",
-
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
@@ -148,9 +176,9 @@ class _AddstudentState extends State<Addstudent> {
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-
+          
               const SizedBox(height: 16),
-
+          
               // Division field
               const Text("Division",
                   style: TextStyle(
@@ -168,8 +196,10 @@ class _AddstudentState extends State<Addstudent> {
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-
-              const SizedBox(height: 24),
+          
+              const SizedBox(height: 16),
+          
+              // Age field
               const Text("Age",
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -178,6 +208,7 @@ class _AddstudentState extends State<Addstudent> {
               const SizedBox(height: 6),
               TextField(
                 controller: age,
+                keyboardType: TextInputType.number,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
@@ -186,26 +217,27 @@ class _AddstudentState extends State<Addstudent> {
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-
-              const SizedBox(height: 24),
-              Text("Gender" , style: TextStyle(
+          
+              const SizedBox(height: 16),
+          
+              // Gender field
+              const Text("Gender", style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
-                  color: Colors.black)) ,
-              const SizedBox(height: 6,),
+                  color: Colors.black)),
+              const SizedBox(height: 6),
               RadioListTile<String>(
-
-                title: Text("Male"),
+                title: const Text("Male"),
                 value: "Male",
                 groupValue: gender,
-                onChanged: (value){
+                onChanged: (value) {
                   setState(() {
                     gender = value;
                   });
-
-                },),
+                },
+              ),
               RadioListTile<String>(
-                title: Text("Female"),
+                title: const Text("Female"),
                 value: "Female",
                 groupValue: gender,
                 onChanged: (value) {
@@ -213,10 +245,11 @@ class _AddstudentState extends State<Addstudent> {
                     gender = value;
                   });
                 },
-
               ),
-
-              const SizedBox(height: 24,),
+          
+              const SizedBox(height: 16),
+          
+              // Address field
               const Text("Address",
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -233,7 +266,10 @@ class _AddstudentState extends State<Addstudent> {
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-              const SizedBox(height: 24),
+          
+              const SizedBox(height: 16),
+          
+              // Parents/Guardian Name field
               const Text("Parents/Guardian Name",
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -250,7 +286,10 @@ class _AddstudentState extends State<Addstudent> {
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-              const SizedBox(height: 24),
+          
+              const SizedBox(height: 16),
+          
+              // Phone No field
               const Text("Phone No",
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -259,18 +298,18 @@ class _AddstudentState extends State<Addstudent> {
               const SizedBox(height: 6),
               TextField(
                 controller: parentsPhoneNo,
+                keyboardType: TextInputType.phone,
                 decoration: InputDecoration(
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12)),
-                  hintText: "Parents / Guardian phone no : ",
+                  hintText: "Parents / Guardian phone no",
                   filled: true,
                   fillColor: Colors.grey.shade100,
                 ),
               ),
-              const SizedBox(height: 24,) ,
-
-              
-
+          
+              const SizedBox(height: 24),
+          
               // Submit Button
               SizedBox(
                 width: double.infinity,
@@ -279,13 +318,7 @@ class _AddstudentState extends State<Addstudent> {
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12))),
-                  onPressed: () {
-                    setState(() {
-
-                      _saveStudent();
-                    });
-                    // save student logic here
-                  },
+                  onPressed: _saveStudent,
                   child: const Text("Save Student",
                       style:
                       TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),

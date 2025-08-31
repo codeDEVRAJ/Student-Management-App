@@ -14,7 +14,15 @@ class StudentData{
   Future<Database> _initializeDB(String filepath) async{
     final dbPath= await getDatabasesPath();
     final path = await join(dbPath , filepath);
-    return await openDatabase(path, version: 1 , onCreate: _createDB);
+    return await openDatabase(path, version: 2 , onCreate: _createDB , onUpgrade:  _onUpgrade);
+  }
+
+  Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Add the missing imagePath column
+      await db.execute(
+          'ALTER TABLE students ADD COLUMN imagePath TEXT NOT NULL DEFAULT ""');
+    }
   }
 
   Future _createDB(Database db , int version) async{
@@ -27,21 +35,20 @@ class StudentData{
     ''');
 
     await db.execute('''
-    CREATE TABLE students(
+  CREATE TABLE students(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL, 
     class TEXT NOT NULL, 
     roll_no INTEGER NOT NULL,
     div TEXT NOT NULL, 
     age INTEGER NOT NULL, 
-    gender BOOLEAN NOT NULL,
+    gender TEXT NOT NULL,  // ← Changed from BOOLEAN to TEXT
     address TEXT NOT NULL,
     parentsName TEXT NOT NULL,
-    parentsPhone INTEGER NOT NULL
-    
-    
-    )
-    ''');
+    parentsPhone TEXT NOT NULL,  // ← Changed from INTEGER to TEXT
+    imagePath TEXT NOT NULL  // ← Added missing column
+  )
+  ''');
 
   }
 
@@ -64,6 +71,10 @@ class StudentData{
     final map = db!.insert("students", students);
     return map.toString();
 
+  }
+  Future<List<Map<String, Object?>>> ReadStudents() async{
+    final db = await instance.database;
+   return await db.query("students" , orderBy: "name ASC");
   }
 
 

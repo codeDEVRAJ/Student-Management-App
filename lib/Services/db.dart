@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import 'package:student_management/Model/Models.dart';
 class StudentData{
   static final  StudentData instance = StudentData._init();
   static  Database? _database;
@@ -68,13 +69,31 @@ class StudentData{
   }
   Future<String?> InsertStudent(Map<String , String>students) async{
     final db = await instance.database;
-    final map = db!.insert("students", students);
+    final map = db!.insert(dataImpName.tableName, students);
     return map.toString();
 
   }
   Future<List<Map<String, Object?>>> ReadStudents() async{
     final db = await instance.database;
-   return await db.query("students" , orderBy: "name ASC");
+   return await db.query(dataImpName.tableName , orderBy: "${dataImpName.name} ASC");
+  }
+  Future<managerModel?> ReadSingleStudent(String id) async{
+    final db  = await instance.database;
+    final map =  await db!.query(dataImpName.tableName , columns: dataImpName.values , where: "${dataImpName.id } = ?" , whereArgs: [id] );
+    if(map.isNotEmpty){
+      return managerModel.fromJson(map.first);
+
+    }else{
+      return null;
+    }
+  }
+
+
+  Future<managerModel?> DeleteSingleStu(String id) async{
+    final db = await instance.database;
+  await db!.delete(dataImpName.tableName ,  where : "${dataImpName.id} = ?" , whereArgs: [id]
+
+  );
   }
 
 

@@ -1,9 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:student_management/Model/Models.dart';
+import 'package:student_management/Services/db.dart';
+import 'package:student_management/viewStudent.dart';
 
 class Singlestudentview extends StatefulWidget {
-  const Singlestudentview({super.key});
+  final managerModel manager;
 
-  @override
+   Singlestudentview({super.key , required this.manager});
+
+
+   @override
   State<Singlestudentview> createState() => _SinglestudentviewState();
 }
 
@@ -19,6 +27,49 @@ class _SinglestudentviewState extends State<Singlestudentview> {
         ),
         backgroundColor: Colors.blueAccent,
         centerTitle: true,
+        actions: [
+          InkWell(
+            onTap: (){
+              showDialog(context: context, builder: (context) {
+                return AlertDialog(
+                  title:  Text("Delete ${widget.manager.name} ?"),
+                  content: Text("Deleting ${widget.manager.name} then you cant recover his data again"),
+                  actions: [
+                    ElevatedButton(
+                      onPressed: () async {
+                        await StudentData.instance.DeleteSingleStu(widget.manager.id.toString());
+
+                        Navigator.of(context).pop(); // close AlertDialog
+                        Navigator.of(context).pop(); // pop SingleStudentView
+
+                        // push Viewstudent fresh
+                        Navigator.pushReplacement(
+                          context,
+                          MaterialPageRoute(builder: (context) => Viewstudent()),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text(
+                        "Delete",
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    )
+
+
+                  ],
+                );
+              });
+            },
+              child: Icon(
+                Icons.delete ,
+                color: Colors.white,
+                size: 28,)
+          ),
+
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -49,47 +100,52 @@ class _SinglestudentviewState extends State<Singlestudentview> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(80),
-                        child: Image.network(
-                          "https://avatars.githubusercontent.com/u/179241309?v=4",
-                          fit: BoxFit.cover,
-                        ),
+                        child: Image.file(
+                          File(widget.manager.imagePath!),
+                        )
                       ),
                     ),
 
                     const SizedBox(height: 20),
 
                     // Info Texts
-                    Text("Name : Devraj Honmane",
+                    Text("Name : ${widget.manager.name}",
                         style: const TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 20)),
                     const SizedBox(height: 12),
-                    Text("Class : 10",
+                    Text("Class : ${widget.manager.clas}",
                         style: const TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 20)),
                     const SizedBox(height: 12),
-                    Text("Div : A",
+                    Text("Div :${widget.manager.div}",
                         style: const TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 20)),
                     const SizedBox(height: 12),
-                    Text("Parents Name : Suryakant Honmane",
+                    Text("Age :${widget.manager.age}",
                         style: const TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 20)),
                     const SizedBox(height: 12),
-                    Text("Parents Phone No : 8108394437",
+                    Text("Parents Name : ${widget.manager.parentsName}",
                         style: const TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 20)),
                     const SizedBox(height: 12),
-                    Text("Address : Shivaji Nagar, Pune",
+                    Text("Parents Phone No : ${widget.manager.parentsPhone}",
+                        style: const TextStyle(
+                            color: Colors.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 20)),
+                    const SizedBox(height: 12),
+                    Text("Address : ${widget.manager.address}",
                         style: const TextStyle(
                             color: Colors.black,
                             fontWeight: FontWeight.bold,

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:student_management/Model/Models.dart';
 import 'package:student_management/Services/db.dart';
 import 'package:student_management/SingleStudentview.dart';
 
@@ -70,7 +71,7 @@ class _ViewstudentState extends State<Viewstudent> {
                 final student = _students[index];
                 return InkWell(
                   onTap: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (context) => Singlestudentview()));
+                    Navigator.push(context, MaterialPageRoute(builder: (context) => Singlestudentview(manager: managerModel.fromJson(student))));
                   },
                   child: Card(
                     shape: RoundedRectangleBorder(

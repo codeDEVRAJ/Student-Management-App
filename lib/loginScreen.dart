@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:student_management/SIgninScreen.dart';
 import 'package:student_management/Services/db.dart';
 import 'package:student_management/home.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
 class Loginscreen extends StatefulWidget {
   const Loginscreen({super.key});
 
@@ -89,21 +89,34 @@ class _LoginscreenState extends State<Loginscreen> {
                         onPressed: () async {
                           String email = usernameController.text.trim();
                           String password = passwordController.text.trim();
-                          if(email.isEmpty || password.isEmpty){
-                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Fill All The Fields")));
 
-                          }else{
-                            bool logged =await StudentData.instance.LoginUser(email, password);
-                            if(logged) {
-                              Navigator.pushReplacement(context,
-                                  MaterialPageRoute(
-                                      builder: (context) => Home()));
-                            }else{
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Entered Wrong Credentials")));
-                            }
-
+                          if (email.isEmpty || password.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Fill All The Fields"))
+                            );
+                            return;
                           }
 
+                          try {
+                            bool isValid = await StudentData.instance.LoginUser(email, password);
+                            if (isValid) {
+                              final prefs = await SharedPreferences.getInstance();
+                              await prefs.setString('email', email);
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(builder: (context) => Home()),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text("Entered Wrong Credentials"))
+                              );
+                            }
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text("Login failed: ${e.toString()}"))
+                            );
+                            print("Login error details: $e");
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue,

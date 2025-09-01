@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
-
+import 'Services/db.dart';
+import 'package:student_management/Model/Models.dart';
 class Profilepage extends StatefulWidget {
   const Profilepage({super.key});
 
   @override
   State<Profilepage> createState() => _ProfilepageState();
 }
+
+// late List<Map<String , dynamic> > _TeachersProfile=[];
+//
+// Future<void> getProfileTeacher() async{
+//   await StudentData.instance.ReadTeacher("email", "password");
+//
+// }
 
 class _ProfilepageState extends State<Profilepage> {
   @override

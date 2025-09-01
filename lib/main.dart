@@ -1,42 +1,67 @@
 import 'package:flutter/material.dart';
 import 'package:student_management/SIgninScreen.dart';
+import 'package:student_management/Services/db.dart';
+import 'package:student_management/loginScreen.dart';
+import 'package:student_management/home.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized(); // 👈 must before DB
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize database
+  try {
+    await StudentData.instance.database;
+    print("Database initialized successfully");
+  } catch (e) {
+    print("Database initialization failed: $e");
+  }
+
   runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-
-
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-
       debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
+      title: 'Student Management',
       theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: SigninScreen(),
+      home: FutureBuilder(
+        future: _checkLoginStatus(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(),
+              ),
+            );
+          } else {
+            return snapshot.data ?? SigninScreen();
+          }
+        },
+      ),
     );
+  }
+
+  Future<Widget?> _checkLoginStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final email = prefs.getString('email');
+
+      if (email != null && email.isNotEmpty) {
+        // User is logged in, go to home page
+        return Home();
+      } else {
+        // User is not logged in, go to login screen
+        return Loginscreen();
+      }
+    } catch (e) {
+      print("Error checking login status: $e");
+      return Loginscreen(); // Fallback to login screen on error
+    }
   }
 }

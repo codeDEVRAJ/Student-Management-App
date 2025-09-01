@@ -102,7 +102,7 @@ class _LoginscreenState extends State<Loginscreen> {
                             if (isValid) {
                               final prefs = await SharedPreferences.getInstance();
                               await prefs.setString('email', email);
-                              Navigator.pushReplacement(
+                              Navigator.push(
                                 context,
                                 MaterialPageRoute(builder: (context) => Home()),
                               );

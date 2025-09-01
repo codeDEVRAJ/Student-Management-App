@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:student_management/Model/Models.dart';
 import 'package:student_management/Services/db.dart';
 
 class Presentycard extends StatefulWidget {
@@ -14,7 +15,7 @@ enum Attendance { present, absent }
 class _PresentycardState extends State<Presentycard> {
   late List<Map<String, dynamic>> _students = [];
   bool _isLoading = true;
-  List<Attendance?> attendList = []; // Initialize as empty list
+  List<Attendance?> attendList = [];
 
   @override
   void initState() {
@@ -25,11 +26,10 @@ class _PresentycardState extends State<Presentycard> {
   Future<void> ReadAllData() async {
     try {
       final students = await StudentData.instance.ReadStudents();
-      print("Fetched ${students.length} students"); // Debug print
+      print("Fetched ${students.length} students");
 
       setState(() {
         _students = students;
-        // Initialize attendList with null values for each student
         attendList = List<Attendance?>.filled(_students.length, null);
         _isLoading = false;
       });
@@ -62,7 +62,6 @@ class _PresentycardState extends State<Presentycard> {
             margin: EdgeInsets.only(right: 16),
             child: InkWell(
               onTap: () {
-                // Save attendance functionality
                 _saveAttendance();
               },
               child: Icon(Icons.save_outlined, color: Colors.black, size: 28),
@@ -114,12 +113,14 @@ class _PresentycardState extends State<Presentycard> {
                                 height: 60,
                                 width: 60,
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
+                                errorBuilder:
+                                    (context, error, stackTrace) {
                                   return Container(
                                     height: 60,
                                     width: 60,
                                     color: Colors.grey,
-                                    child: Icon(Icons.person, size: 40),
+                                    child:
+                                    Icon(Icons.person, size: 40),
                                   );
                                 },
                               )
@@ -135,7 +136,8 @@ class _PresentycardState extends State<Presentycard> {
                             // Student Info and Radio Buttons
                             Expanded(
                               child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     student['name'] ?? 'No Name',
@@ -203,26 +205,51 @@ class _PresentycardState extends State<Presentycard> {
     );
   }
 
-  // In your Presentycard page when saving attendance
   void _saveAttendance() async {
+    List<int> PresentStore = [];
+    List<int> AbsentStore = [];
     final now = DateTime.now();
     final date = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+
+    int savedCount = 0;
 
     for (int i = 0; i < _students.length; i++) {
       final student = _students[i];
       final attendanceStatus = attendList[i];
 
       if (attendanceStatus != null) {
-        await StudentData.instance.MarkAttendance(
-            student['id'],
-            date,
-            attendanceStatus == Attendance.present ? 'present' : 'absent'
-        );
+        try {
+          final studentId = student['id'] as int;
+          final status = attendanceStatus == Attendance.present ? 'present' : 'absent';
+
+          if (status == 'present') {
+            PresentStore.add(studentId);
+          } else {
+            AbsentStore.add(studentId);
+          }
+
+          await StudentData.instance.MarkAttendance(studentId, date, status);
+          savedCount++;
+        } catch (e) {
+          print("Error saving attendance for student ${student['id']}: $e");
+        }
       }
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Attendance saved successfully!')),
+      SnackBar(content: Text('Attendance saved for $savedCount students!')),
     );
+
+    // RETURN DATA IMMEDIATELY (remove the _showSummary call)
+    Navigator.pop(context, {
+      'present': PresentStore.length,
+      'absent': AbsentStore.length,
+      'presentIds': PresentStore,
+      'absentIds': AbsentStore,
+    });
   }
+
+// REMOVE or COMMENT OUT the _showSummary method
+
+
 }

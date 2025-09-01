@@ -18,6 +18,10 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
+  int presentCount = 0;
+  int absentCount = 0;
+  List<int> presentIds = [];
+  List<int> absentIds = [];
   int _totalStudents = 0;
   bool _isLoading = true;
 
@@ -36,9 +40,8 @@ class _HomeState extends State<Home> {
     }
   }
 
-@override
+  @override
   void initState() {
-    // TODO: implement initState
     super.initState();
     getTotalStudent();
   }
@@ -74,102 +77,119 @@ class _HomeState extends State<Home> {
         backgroundColor: Colors.purpleAccent,
       ),
       body: SafeArea(
-        child:// Add a refresh indicator or pull-to-refresh
-        RefreshIndicator(
+        child: RefreshIndicator(
           onRefresh: getTotalStudent,
           child: SingleChildScrollView(
-          child: Container(
-            height: MediaQuery.of(context).size.height,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.white, Colors.purpleAccent],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+            child: Container(
+              height: MediaQuery.of(context).size.height,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Colors.white, Colors.purpleAccent],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
               ),
-            ),
-            child: Column(
-              children: [
-                SizedBox(height: 10),
-                Container(
-                  margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  child: Column(
-                    children: [
-                      TextField(
-                        decoration: InputDecoration(
-                          hintText: "Search Student...",
-                          prefixIcon: const Icon(Icons.search, color: Colors.purple),
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(30),
-                            borderSide: BorderSide.none,
+              child: Column(
+                children: [
+                  SizedBox(height: 10),
+                  Container(
+                    margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Column(
+                      children: [
+                        TextField(
+                          decoration: InputDecoration(
+                            hintText: "Search Student...",
+                            prefixIcon: const Icon(Icons.search, color: Colors.purple),
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 20),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
                         ),
-                      ),
-                      SizedBox(height: 20),
+                        SizedBox(height: 20),
 
-                      // Stats Cards Row
-                      _isLoading
-                          ? Center(child: CircularProgressIndicator())
-                          : Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(context, MaterialPageRoute(builder: (context) => Presentycard()));
-                            },
-                            child: _buildStatCard("Students", _totalStudents.toString(), Icons.group, Colors.blue),
-                          ),
-                          _buildStatCard("Present", "85", Icons.check_circle, Colors.green),
-                          _buildStatCard("Absent", "35", Icons.cancel, Colors.red),
-                        ],
-                      ),
-                      const SizedBox(height: 25),
+                        // Stats Cards Row
+                        _isLoading
+                            ? Center(child: CircularProgressIndicator())
+                            : Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            InkWell(
+                              onTap: () async {
+                                // WAIT FOR THE RESULT FROM ATTENDANCE SCREEN
+                                final result = await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (context) => Presentycard()),
+                                );
 
-                      /// 🔹 Dashboard Buttons (Grid)
-                      GridView.count(
-                        shrinkWrap: true,
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(context, MaterialPageRoute(builder: (context) => Addstudent()));
-                            },
-                            child: _buildDashBoardCard("Add Student", Icons.person_add, Colors.blue),
-                          ),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(context, MaterialPageRoute(builder: (context) => Viewstudent()));
-                            },
-                            child: _buildDashBoardCard("View Students", Icons.list, Colors.orange),
-                          ),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(context, MaterialPageRoute(builder: (context) => Reportspage()));
-                            },
-                            child: _buildDashBoardCard("Reports", Icons.bar_chart, Colors.green),
-                          ),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(context, MaterialPageRoute(builder: (context) => Settingpage()));
-                            },
-                            child: _buildDashBoardCard("Settings", Icons.settings, Colors.grey),
-                          ),
-                        ],
-                      ),
-                    ],
+                                // UPDATE STATE WITH THE RETURNED DATA
+                                if (result != null && mounted) {
+                                  setState(() {
+                                    presentCount = result['present'] ?? 0;
+                                    absentCount = result['absent'] ?? 0;
+                                    presentIds = List<int>.from(result['presentIds'] ?? []);
+                                    absentIds = List<int>.from(result['absentIds'] ?? []);
+                                  });
+
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Attendance data updated!')),
+                                  );
+                                }
+                              },
+                              child: _buildStatCard("Students", _totalStudents.toString(), Icons.group, Colors.blue),
+                            ),
+                            _buildStatCard("Present", "$presentCount", Icons.check_circle, Colors.green),
+                            _buildStatCard("Absent", "$absentCount", Icons.cancel, Colors.red),
+                          ],
+                        ),
+                        const SizedBox(height: 25),
+
+                        /// 🔹 Dashboard Buttons (Grid)
+                        GridView.count(
+                          shrinkWrap: true,
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 16,
+                          mainAxisSpacing: 16,
+                          physics: const NeverScrollableScrollPhysics(),
+                          children: [
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(context, MaterialPageRoute(builder: (context) => Addstudent()));
+                              },
+                              child: _buildDashBoardCard("Add Student", Icons.person_add, Colors.blue),
+                            ),
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(context, MaterialPageRoute(builder: (context) => Viewstudent()));
+                              },
+                              child: _buildDashBoardCard("View Students", Icons.list, Colors.orange),
+                            ),
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(context, MaterialPageRoute(builder: (context) => Reportspage()));
+                              },
+                              child: _buildDashBoardCard("Reports", Icons.bar_chart, Colors.green),
+                            ),
+                            InkWell(
+                              onTap: () {
+                                Navigator.push(context, MaterialPageRoute(builder: (context) => Settingpage()));
+                              },
+                              child: _buildDashBoardCard("Settings", Icons.settings, Colors.grey),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
-    )
     );
   }
 

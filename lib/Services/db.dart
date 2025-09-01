@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'package:student_management/Model/Models.dart';
+import 'package:student_management/Model/TeacherModule.dart';
 
 class StudentData {
   static final StudentData instance = StudentData._init();
@@ -19,7 +20,7 @@ class StudentData {
       final path = join(dbPath, filepath);
       return await openDatabase(
           path,
-          version: 3, // Increased version for new table
+          version: 4, // Increased version for new table
           onCreate: _createDB,
           onUpgrade: _onUpgrade
       );
@@ -30,16 +31,10 @@ class StudentData {
   }
 
   Future _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 3) {
+    if (oldVersion < 4) {
       // Create attendance table when upgrading
       await db.execute('''
-        CREATE TABLE attendance(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          student_id INTEGER NOT NULL,
-          date TEXT NOT NULL,
-          status TEXT NOT NULL,
-          FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE
-        )
+        ALTER TABLE teacher ADD COLUMN photoTea TEXT NOT NULL DEFAULT 
       ''');
     }
   }
@@ -51,7 +46,8 @@ class StudentData {
         CREATE TABLE teacher(
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           email TEXT NOT NULL UNIQUE, 
-          password TEXT NOT NULL
+          password TEXT NOT NULL,
+          photoTea TEXT NOT NULL DEFAULT ""
         )
       ''');
 
@@ -94,8 +90,8 @@ class StudentData {
     try {
       final db = await instance.database;
       final result = await db.query(
-          "teacher",
-          where: "email = ? AND password = ?",
+          teacherImpName.tableName,
+          where: "${teacherImpName.email} = ? AND ${teacherImpName.password} = ?",
           whereArgs: [email, password]
       );
       return result.isNotEmpty;
@@ -104,7 +100,21 @@ class StudentData {
       rethrow;
     }
   }
+  // Add this method to get the first teacher (since there's only one)
+  Future<teaModule?> GetCurrentTeacher() async {
+    try {
+      final db = await instance.database;
+      final results = await db.query(teacherImpName.tableName);
 
+      if (results.isNotEmpty) {
+        return teaModule.fromJson(results.first); // Get the first teacher
+      }
+      return null;
+    } catch (e) {
+      print("Error getting current teacher: $e");
+      rethrow;
+    }
+  }
   Future InsertTeacher(String email, String password) async {
     try {
       final db = await instance.database;
@@ -137,7 +147,7 @@ class StudentData {
   Future<int> InsertStudent(Map<String, dynamic> student) async {
     try {
       final db = await instance.database;
-      return await db.insert("students", student);
+      return await db.insert(dataImpName.tableName, student);
     } catch (e) {
       print("Insert student error: $e");
       rethrow;
@@ -147,7 +157,7 @@ class StudentData {
   Future<List<Map<String, Object?>>> ReadStudents() async {
     try {
       final db = await instance.database;
-      return await db.query("students", orderBy: "name ASC");
+      return await db.query(dataImpName.tableName, orderBy: "${dataImpName.name} ASC");
     } catch (e) {
       print("Read students error: $e");
       rethrow;
@@ -158,8 +168,8 @@ class StudentData {
     try {
       final db = await instance.database;
       final result = await db.query(
-          "students",
-          where: "id = ?",
+          dataImpName.tableName,
+          where: "${dataImpName.id} = ?",
           whereArgs: [id]
       );
       return result.isNotEmpty ? result.first : null;
@@ -173,8 +183,8 @@ class StudentData {
     try {
       final db = await instance.database;
       return await db.delete(
-          "students",
-          where: "id = ?",
+          dataImpName.tableName,
+          where: "${dataImpName.id} = ?",
           whereArgs: [id]
       );
     } catch (e) {

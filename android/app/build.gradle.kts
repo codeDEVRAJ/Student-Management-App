@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.student_management"
-    compileSdk = 33
+    compileSdk = 35
     ndkVersion = "27.0.12077973"
 
     compileOptions {

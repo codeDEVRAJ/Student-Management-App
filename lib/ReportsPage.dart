@@ -2,8 +2,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:student_management/Model/Models.dart';
 import 'package:student_management/Services/db.dart';
-import 'package:csv/csv.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class Reportspage extends StatefulWidget {
@@ -81,7 +83,7 @@ class _ReportspageState extends State<Reportspage> {
     return true; // iOS doesn't require explicit storage permission
   }
 
-  Future<void> _exportToCsv() async {
+  Future<void> _exportToPdf() async {
     try {
       // Request storage permission
       bool hasPermission = await _requestStoragePermission();
@@ -92,26 +94,61 @@ class _ReportspageState extends State<Reportspage> {
         return;
       }
 
-      // Prepare CSV data
-      List<List<dynamic>> csvData = [
-        ['Report Section', 'Value'],
-        ['Total Students', _totalStudents],
-        ['Overall Average Attendance', '${acgPerc.toStringAsFixed(2)}%'],
-        ['Students Present Today', presntStudent],
-        ['Students Absent Today', absentStudent],
-        [],
-        ['Class', 'Attendance Percentage'],
-        ...classAttendances.entries.map((entry) => [
-          'Class ${entry.key}',
-          '${entry.value.toStringAsFixed(2)}%'
-        ]).toList(),
-      ];
+      // Create PDF document
+      final pdf = pw.Document();
 
-      // Convert to CSV string
-      String csv = const ListToCsvConverter().convert(csvData);
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (pw.Context context) {
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text(
+                  'Attendance Report - ${DateTime.now().toString().split(' ')[0]}',
+                  style: pw.TextStyle(
+                    fontSize: 24,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.SizedBox(height: 20),
+                pw.Text(
+                  'Overall Class Summary',
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.Divider(),
+                pw.SizedBox(height: 10),
+                pw.Text('Total Students: $_totalStudents', style: pw.TextStyle(fontSize: 14)),
+                pw.Text('Average Attendance: ${acgPerc.toStringAsFixed(2)}%', style: pw.TextStyle(fontSize: 14)),
+                pw.Text('Students Present Today: $presntStudent', style: pw.TextStyle(fontSize: 14)),
+                pw.Text('Students Absent Today: $absentStudent', style: pw.TextStyle(fontSize: 14)),
+                pw.SizedBox(height: 20),
+                pw.Text(
+                  'Class Wise Attendance',
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.Divider(),
+                pw.SizedBox(height: 10),
+                ...classAttendances.entries.map((entry) {
+                  return pw.Text(
+                    'Class ${entry.key}: ${entry.value.toStringAsFixed(2)}%',
+                    style: pw.TextStyle(fontSize: 14),
+                  );
+                }).toList(),
+              ],
+            );
+          },
+        ),
+      );
 
       // Get the directory to save the file
-      final directory = await getExternalStorageDirectory(); // For Android
+      final directory = await getExternalStorageDirectory();
       if (directory == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("Unable to access storage")),
@@ -120,22 +157,22 @@ class _ReportspageState extends State<Reportspage> {
       }
 
       // Create file path
-      final fileName = 'Attendance_Report_${DateTime.now().toString().split(' ')[0]}.csv';
+      final fileName = 'Attendance_Report_${DateTime.now().toString().split(' ')[0]}.pdf';
       final filePath = '${directory.path}/$fileName';
       final file = File(filePath);
 
-      // Write CSV to file
-      await file.writeAsString(csv);
+      // Write PDF to file
+      await file.writeAsBytes(await pdf.save());
 
       // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Report exported to $filePath")),
       );
 
-      // Optionally open the file (if open_file package is used)
-      // await OpenFile.open(filePath);
+      // Optionally share or print the PDF
+      await Printing.sharePdf(bytes: await pdf.save(), filename: fileName);
     } catch (e) {
-      print("Error exporting CSV: $e");
+      print("Error exporting PDF: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Error exporting report: $e")),
       );
@@ -386,9 +423,9 @@ class _ReportspageState extends State<Reportspage> {
                                 ),
                                 const Spacer(),
                                 ElevatedButton(
-                                  onPressed: _exportToCsv, // Call export function
+                                  onPressed: _exportToPdf, // Call export function
                                   child: Text(
-                                    "Download",
+                                    "Download PDF",
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.normal,

@@ -1,6 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:student_management/Model/Models.dart';
-import 'Services/db.dart';
+import 'package:student_management/Services/db.dart';
+import 'package:csv/csv.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+
 class Reportspage extends StatefulWidget {
   const Reportspage({super.key});
 
@@ -9,24 +14,133 @@ class Reportspage extends StatefulWidget {
 }
 
 class _ReportspageState extends State<Reportspage> {
- int _totalStudents = 1;
+  int _totalStudents = 0;
+  double acgPerc = 0.0;
+  int presntStudent = 0;
+  int absentStudent = 0;
+  Map<String, double> classAttendances = {};
   bool _isLoading = true;
+  final List<int> classes = [10, 9, 8, 7];
 
-  Future<void> getTotalStudent() async {
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
       final students = await StudentData.instance.ReadStudents();
+      final avgAttendance = await StudentData.instance.averageAttendance();
+      final presentCount = await StudentData.instance.studentPresentToday(
+          DateTime.now().toString().split(' ')[0]);
+      final absentCount = await StudentData.instance.StudentAbsentToday(
+          DateTime.now().toString().split(' ')[0]);
+
+      Map<String, double> tempClassAttendances = {};
+      for (var cls in classes) {
+        final attendance = await StudentData.instance.studentClassWise(
+            cls.toString(), DateTime.now().toString().split(' ')[0]);
+        tempClassAttendances[cls.toString()] = attendance;
+      }
+
       setState(() {
         _totalStudents = students.length;
+        acgPerc = avgAttendance;
+        presntStudent = presentCount;
+        absentStudent = absentCount;
+        classAttendances = tempClassAttendances;
         _isLoading = false;
       });
     } catch (e) {
-      print("Error getting total students: $e");
+      print("Error loading data: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error loading data: $e")),
+      );
       setState(() {
         _isLoading = false;
       });
     }
   }
 
+  Future<bool> _requestStoragePermission() async {
+    if (Platform.isAndroid) {
+      var status = await Permission.storage.request();
+      if (status.isGranted) {
+        return true;
+      } else if (status.isPermanentlyDenied) {
+        await openAppSettings();
+        return false;
+      }
+      return false;
+    }
+    return true; // iOS doesn't require explicit storage permission
+  }
+
+  Future<void> _exportToCsv() async {
+    try {
+      // Request storage permission
+      bool hasPermission = await _requestStoragePermission();
+      if (!hasPermission) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Storage permission denied")),
+        );
+        return;
+      }
+
+      // Prepare CSV data
+      List<List<dynamic>> csvData = [
+        ['Report Section', 'Value'],
+        ['Total Students', _totalStudents],
+        ['Overall Average Attendance', '${acgPerc.toStringAsFixed(2)}%'],
+        ['Students Present Today', presntStudent],
+        ['Students Absent Today', absentStudent],
+        [],
+        ['Class', 'Attendance Percentage'],
+        ...classAttendances.entries.map((entry) => [
+          'Class ${entry.key}',
+          '${entry.value.toStringAsFixed(2)}%'
+        ]).toList(),
+      ];
+
+      // Convert to CSV string
+      String csv = const ListToCsvConverter().convert(csvData);
+
+      // Get the directory to save the file
+      final directory = await getExternalStorageDirectory(); // For Android
+      if (directory == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Unable to access storage")),
+        );
+        return;
+      }
+
+      // Create file path
+      final fileName = 'Attendance_Report_${DateTime.now().toString().split(' ')[0]}.csv';
+      final filePath = '${directory.path}/$fileName';
+      final file = File(filePath);
+
+      // Write CSV to file
+      await file.writeAsString(csv);
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Report exported to $filePath")),
+      );
+
+      // Optionally open the file (if open_file package is used)
+      // await OpenFile.open(filePath);
+    } catch (e) {
+      print("Error exporting CSV: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error exporting report: $e")),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,22 +159,20 @@ class _ReportspageState extends State<Reportspage> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: getTotalStudent,
+          onRefresh: _loadData,
           child: SingleChildScrollView(
             child: Padding(
-
               padding: const EdgeInsets.all(0),
-              child:
-              Container(
-                color: Colors.grey,
+              child: Container(
                 height: MediaQuery.of(context).size.height,
-
-                child: Column(
+                color: Colors.grey,
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : Column(
                   children: [
                     Container(
-                      margin: EdgeInsets.symmetric(horizontal: 14  ,vertical: 10),
+                      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       width: double.infinity,
-
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(18),
                         gradient: LinearGradient(
@@ -72,7 +184,7 @@ class _ReportspageState extends State<Reportspage> {
                           BoxShadow(
                             color: Colors.blue.withOpacity(0.3),
                             blurRadius: 10,
-                            offset: Offset(4, 6),
+                            offset: const Offset(4, 6),
                           ),
                         ],
                       ),
@@ -82,7 +194,6 @@ class _ReportspageState extends State<Reportspage> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
-
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
@@ -90,9 +201,8 @@ class _ReportspageState extends State<Reportspage> {
                             children: [
                               Row(
                                 children: [
-                                  Icon(Icons.assessment,
-                                      size: 32, color: Colors.white),
-                                  SizedBox(width: 10),
+                                  const Icon(Icons.assessment, size: 32, color: Colors.white),
+                                  const SizedBox(width: 10),
                                   Text(
                                     "Overall Class Summary",
                                     style: TextStyle(
@@ -103,20 +213,19 @@ class _ReportspageState extends State<Reportspage> {
                                   ),
                                 ],
                               ),
-                              Divider(
+                              const Divider(
                                 color: Colors.white70,
                                 thickness: 1,
                                 height: 20,
                               ),
-                              SizedBox(height: 12),
+                              const SizedBox(height: 12),
                               Row(
                                 children: [
-                                  Icon(Icons.group,
-                                      color: Colors.white, size: 28),
-                                  SizedBox(width: 10),
+                                  const Icon(Icons.group, color: Colors.white, size: 28),
+                                  const SizedBox(width: 10),
                                   Text(
-                                    "Total Students :${ _totalStudents.toString()}",
-                                    style: TextStyle(
+                                    "Total Students: $_totalStudents",
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontSize: 20,
                                       fontWeight: FontWeight.w600,
@@ -124,61 +233,74 @@ class _ReportspageState extends State<Reportspage> {
                                   ),
                                 ],
                               ),
-                              SizedBox(height: 10,),
+                              const SizedBox(height: 10),
                               Row(
                                 children: [
-                                  Icon(Icons.percent , size: 28,color: Colors.white,),
-                                  SizedBox(width: 10,),
-                                  Text("Average Attendance : 89%" , style:
-                                  TextStyle(
-                                      color: Colors.white ,
-                                      fontSize: 20 ,
-                                  fontWeight: FontWeight.w600
-                                  ),)
+                                  const Icon(Icons.percent, size: 28, color: Colors.white),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    "Average Attendance: ${acgPerc.toStringAsFixed(2)}%",
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                 ],
                               ),
-                              SizedBox(height: 10,),
+                              const SizedBox(height: 10),
                               Row(
                                 children: [
-                                  Icon(Icons.percent_outlined , color: Colors.green.shade900, size: 28, ),
-                                  SizedBox(width: 10,),
-                                  Text("Student Above 75% : " ,style: TextStyle(color: Colors.white , fontWeight: FontWeight.w600 , fontSize: 20), ),
+                                  Icon(Icons.percent_outlined, color: Colors.green.shade900, size: 28),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    "Students Present Today: $presntStudent",
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 20,
+                                    ),
+                                  ),
                                 ],
                               ),
-                              SizedBox(height: 10,),
+                              const SizedBox(height: 10),
                               Row(
                                 children: [
-                                  Icon(Icons.percent_rounded , color: Colors.red , size: 28 , ),
-                                  SizedBox(width: 10,),
-                                  Text("Students Below 75% :" , style: TextStyle(color: Colors.white , fontWeight: FontWeight.w600 , fontSize: 20) )
+                                  const Icon(Icons.percent_rounded, color: Colors.red, size: 28),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    "Students Absent Today: $absentStudent",
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 20,
+                                    ),
+                                  ),
                                 ],
-                              )
-
+                              ),
                             ],
                           ),
                         ),
                       ),
                     ),
-                    SizedBox(height: 20,),
+                    const SizedBox(height: 20),
                     Container(
-                      margin: EdgeInsets.symmetric(horizontal: 14  ,vertical: 10),
-                      height: 200,
+                      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       width: double.infinity,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
-                          colors: [
-                            Colors.green ,
-                            Colors.black]
-                      ),
-                        boxShadow: [BoxShadow(
-
-                          offset: Offset(4, 6),
-                          color: Colors.blue.withOpacity(0.3),
-                          blurRadius: 10
-                        )]
+                          colors: [Colors.green, Colors.black],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            offset: const Offset(4, 6),
+                            color: Colors.blue.withOpacity(0.3),
+                            blurRadius: 10,
+                          ),
+                        ],
                       ),
                       child: Card(
                         color: Colors.transparent,
@@ -186,116 +308,64 @@ class _ReportspageState extends State<Reportspage> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
-                        child: Padding(padding : EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                             Row(
-                                children: [
-                                  Icon(Icons.safety_divider , color: Colors.white, size: 28,),
-                                  SizedBox(width: 10,),
-                                  Text("Class Wise Attendance" , style: TextStyle(color: Colors.white , fontSize: 22 , fontWeight: FontWeight.bold),),
-
-                                ],
-                              ),
-                              Divider(color: Colors.white70, thickness: 1, height: 20,),
-                              SizedBox(height: 12),
-                              Column(
-                                children: [
-                                  Text("Div A : Average Attendance 50%" ,style: TextStyle(color: Colors.white , fontSize: 20 , fontWeight: FontWeight.w600),),
-                                  SizedBox(height: 10,),
-                                  Text("Div B : Average Attendance 50%" ,style: TextStyle(color: Colors.white , fontSize: 20 , fontWeight: FontWeight.w600),)
-
-
-                                ],
-                              )
-                            ],
-                          ),
-                        ),
-                      ),
-
-                    ),
-                    Container(
-                      width: double.infinity,
-                      margin: EdgeInsets.symmetric(horizontal: 14  ,vertical: 10),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        gradient: LinearGradient(
-                            colors: [
-                              Colors.yellowAccent,
-                              Colors.white
-                        ] ,
-                        begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-
-                        ),
-                        boxShadow: [BoxShadow(
-                          offset: Offset(4, 6),
-                          color: Colors.blue.withOpacity(0.3),
-                          blurRadius: 10,
-                        )]
-                      ),
-                      child: Card(
-                        elevation: 5,
-                        color: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-
-                        ),
                         child: Padding(
-
                           padding: const EdgeInsets.all(16),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  Icon(Icons.align_vertical_bottom , color: Colors.white , size: 28 , ),
-                                  SizedBox(width: 10,),
-                                  Text("Top 3 Students" , style: TextStyle(color: Colors.white , fontWeight: FontWeight.bold , fontSize: 22),),
-
+                                  const Icon(Icons.safety_divider, color: Colors.white, size: 28),
+                                  const SizedBox(width: 10),
+                                  Text(
+                                    "Class Wise Attendance",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ],
                               ),
-                              Divider(height: 20 , color: Colors.white70, thickness: 1,),
-                              SizedBox(height: 10,),
-
+                              const Divider(color: Colors.white70, thickness: 1, height: 20),
+                              const SizedBox(height: 12),
                               Column(
-                                children: [
-                                  Text("1 . Devraj Honmane" ,  style: TextStyle(color: Colors.white , fontSize: 22 , fontWeight: FontWeight.w600),),
-                                  SizedBox(height: 20,),
-                                  Text("2 . Devraj Honmane" ,  style: TextStyle(color: Colors.white , fontSize: 22 , fontWeight: FontWeight.w600),),
-                                  SizedBox(height: 20,),
-                                  Text("3 . Devraj Honmane" ,  style: TextStyle(color: Colors.white , fontSize: 22 , fontWeight: FontWeight.w600),),
-                                ],
-
-                              )
+                                children: classAttendances.entries.map((entry) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: Text(
+                                      "Class ${entry.key}: ${entry.value.toStringAsFixed(2)}%",
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
                             ],
                           ),
                         ),
                       ),
                     ),
-
                     Container(
-
                       width: double.infinity,
-                      margin: EdgeInsets.symmetric(horizontal: 12 , vertical: 10),
-                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        gradient: LinearGradient(colors:[
-                          Colors.grey ,
-                          Colors.white
-                        ] ,
-                       begin: Alignment.topLeft,
-                       end: Alignment.bottomRight,
+                        gradient: const LinearGradient(
+                          colors: [Colors.grey, Colors.white],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
                         boxShadow: [
                           BoxShadow(
                             offset: Offset(4, 6),
-                          color: Colors.blue.withOpacity(0.3),
-                            blurRadius: 10
-
-                          )
+                            color: Colors.blue.withOpacity(0.3),
+                            blurRadius: 10,
+                          ),
                         ],
                       ),
                       child: Card(
@@ -305,21 +375,34 @@ class _ReportspageState extends State<Reportspage> {
                           children: [
                             Row(
                               children: [
-                                SizedBox(width: 5,),
-                                Text("Export : " , style: TextStyle(color: Colors.black , fontWeight: FontWeight.bold , fontSize: 22) ,),
-
-                                Spacer(),
-                                ElevatedButton(onPressed: (){
-
-                                }, child:Text("Download" , style: TextStyle(color: Colors.white , fontWeight: FontWeight.normal , fontSize: 18), ) , style: ElevatedButton.styleFrom(backgroundColor: Colors.black),) ,
+                                const SizedBox(width: 5),
+                                Text(
+                                  "Export: ",
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 22,
+                                  ),
+                                ),
+                                const Spacer(),
+                                ElevatedButton(
+                                  onPressed: _exportToCsv, // Call export function
+                                  child: Text(
+                                    "Download",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.normal,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.black),
+                                ),
                               ],
-                            )
+                            ),
                           ],
                         ),
                       ),
-
-                    )
-
+                    ),
                   ],
                 ),
               ),

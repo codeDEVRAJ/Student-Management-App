@@ -226,6 +226,101 @@ class StudentData {
       rethrow;
     }
   }
+// Calculate the average attendance percentage for all students
+// Calculate the average attendance percentage for all students
+  Future<double> averageAttendance() async {
+    try {
+      final db = await instance.database;
+
+      // Get total number of students
+      final totalStudents = await db.rawQuery('SELECT COUNT(*) as count FROM students');
+      final studentCount = totalStudents.first['count'] as int? ?? 0;
+
+      if (studentCount == 0) return 0.0; // Return 0.0 (double) if no students exist
+
+      // Get attendance records
+      final attendanceRecords = await db.rawQuery('''
+      SELECT student_id, COUNT(*) as total_days, 
+             SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_days
+      FROM attendance
+      GROUP BY student_id
+    ''');
+
+      if (attendanceRecords.isEmpty) return 0.0; // Return 0.0 (double) if no attendance records
+
+      double totalAttendancePercentage = 0.0;
+      for (var record in attendanceRecords) {
+        final totalDays = record['total_days'] as int? ?? 0;
+        final presentDays = record['present_days'] as int? ?? 0;
+        if (totalDays > 0) {
+          totalAttendancePercentage += (presentDays / totalDays) * 100;
+        }
+      }
+
+      // Calculate average attendance across all students
+      return totalAttendancePercentage / studentCount;
+    } catch (e) {
+      print("Average attendance error: $e");
+      rethrow;
+    }
+  }
+
+// Get count of students present today
+Future<int> studentPresentToday(String date) async{
+    try{
+    final db = await instance.database;
+final result = await db.rawQuery('''
+            SELECT COUNT(*) as count FROM attendance WHERE date =? AND status = 'present'
+                       ''' , [date]);
+return result.first['count'] as int ?? 0;
+    }catch(e){
+      print("Students present today error : $e");
+      rethrow;
+    }
+}
+Future<int> StudentAbsentToday(String date) async{
+    try{
+      final db = await instance.database;
+      final result = await db.rawQuery('''SELECT COUNT(*) AS count FROM attendance WHERE date = ? AND status ='absent' ''' , [date]);
+      return result.first['count'] as int?? 0;
+
+
+    }catch (e) {
+      print("Students present today error: $e");
+      rethrow;
+    }
+}
+
+
+  Future<double> studentClassWise(String className, String date) async {
+    try {
+      final db = await instance.database;
+      final result = await db.rawQuery('''
+      SELECT s.*, a.status
+      FROM students s
+      LEFT JOIN attendance a ON s.id = a.student_id AND a.date = ?
+      WHERE s.class = ?
+      ORDER BY s.roll_no ASC
+    ''', [date, className]);
+
+      if (result.isEmpty) return 0.0; // Return 0.0 if no students in the class
+
+      int presentCount = 0;
+      int totalCount = result.length; // Total students in the class
+
+      for (var record in result) {
+        if (record['status'] == 'present') {
+          presentCount++;
+        }
+      }
+
+      // Calculate percentage of present students
+      return totalCount > 0 ? (presentCount / totalCount) * 100 : 0.0;
+    } catch (e) {
+      print("Get class attendance report error: $e");
+      rethrow;
+    }
+  }
   //
   // Future<List<Map<String, Object?>>> GetAttendanceByDate(String date) async {
   //   try {

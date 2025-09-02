@@ -21,6 +21,18 @@ class _ProfilepageState extends State<Profilepage> {
     _loadTeacherProfile();
   }
 
+  File? TeacherImage;
+  final ImagePicker picker = ImagePicker();
+
+  Future<void> pickerImage() async {
+    final pickedFile = await picker.pickImage(source: ImageSource.camera);
+    if (pickedFile != null) {
+      setState(() {
+        TeacherImage = File(pickedFile.path);
+      });
+    }
+  }
+
   Future<void> _loadTeacherProfile() async {
     try {
       // Simply get the first/only teacher from database
@@ -64,14 +76,14 @@ class _ProfilepageState extends State<Profilepage> {
                 // Profile Avatar
                 Center(
                   child: GestureDetector(
+                    onTap: pickerImage,
                     child: CircleAvatar(
                       radius: 60,
-                      backgroundColor: Colors.grey.shade300,
-                      backgroundImage: _teacher!.photoTea != null && _teacher!.photoTea!.isNotEmpty
-                          ? FileImage(File(_teacher!.photoTea!)) as ImageProvider
-                          : null,
-                      child: _teacher!.photoTea == null || _teacher!.photoTea!.isEmpty
-                          ? Icon(Icons.person, size: 50, color: Colors.black)
+                      backgroundColor: Colors.grey,
+                      backgroundImage:
+                      TeacherImage != null ? FileImage( TeacherImage!) : null,
+                      child:  TeacherImage == null
+                          ? const Icon(Icons.camera_alt, size: 40, color: Colors.white)
                           : null,
                     ),
                   ),
@@ -93,7 +105,7 @@ class _ProfilepageState extends State<Profilepage> {
                         _buildProfileItem("User ID", _teacher!.id?.toString() ?? "N/A"),
                         Divider(),
                         _buildProfileItem("Photo Path",
-                            _teacher!.photoTea != null && _teacher!.photoTea!.isNotEmpty
+                            TeacherImage != null
                                 ? "Photo set"
                                 : "No photo"),
                       ],
